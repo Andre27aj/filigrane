@@ -23,7 +23,8 @@ export const FICHES = `
 <h2>Les filigranes des IA</h2>
 <div class="fiches">
 <details><summary>Ce que Filigrane sait lire</summary>
-<p>Les caractères invisibles, les messages cachés dans le texte, les lettres d'un autre alphabet qui imitent les nôtres, et les codes que ChatGPT, Gemini, Claude ou Grok laissent parfois dans une réponse copiée. Ces marques sont vraiment dans le texte : tu peux les voir et les vérifier.</p></details>
+<p>Les caractères invisibles, les messages cachés dans le texte, les lettres d'un autre alphabet qui imitent les nôtres, et les codes que ChatGPT, Gemini, Claude ou Grok laissent parfois dans une réponse copiée. Ces marques sont vraiment dans le texte : tu peux les voir et les vérifier.</p>
+<p>Avec un fichier Word ou un PDF, il regarde aussi les liens signés par une IA, le texte masqué ou écrit en blanc, le programme qui a créé le fichier et le temps d'édition. Si tu colles un texte depuis la page de ChatGPT, Gemini ou Claude, il peut reconnaître le code de cette page. Ouvre donc le fichier d'origine plutôt qu'une copie du texte.</p></details>
 <details><summary>Ce que personne d'autre que le fabricant ne peut lire</summary>
 <p>Gemini (SynthID), ChatGPT (textGrain) et Claude peuvent marquer leurs textes en favorisant certains mots, selon un calcul secret. Le texte paraît normal, et il faut la clé du fabricant pour retrouver la marque. En décembre 2026, OpenAI et Anthropic réservent leur détecteur de texte à des organismes agréés, et le détecteur public de Google ne prend que les images, les vidéos et le son.</p>
 <p>Méfie-toi d'un site qui promet de lire ces filigranes : sans la clé, il devine d'après le style, comme n'importe quel détecteur.</p></details>

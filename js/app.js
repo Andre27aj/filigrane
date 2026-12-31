@@ -6,7 +6,8 @@ import { chercherMarques, autour } from './marques.js';
 import { verifierRegles } from './regles.js';
 import { morceaux, comparer, nettoyer, tropChange } from './correction.js';
 import { comparerSources, phrasesAChercher } from './plagiat.js';
-import { lireFichier } from './fichiers.js';
+import { lireFichier, lireAvecIndices } from './fichiers.js';
+import { indicesCollage } from './provenance.js';
 import { FICHES } from './fiches.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -54,7 +55,14 @@ function compter() { const n = mots(zone.value).length; $('#compte').textContent
 let minuteur;
 function change() { version++; arreter(); for (const k in resultats) resultats[k] = null; $$('.resultat').forEach(r => r.replaceChildren()); compter(); clearTimeout(minuteur); minuteur = setTimeout(empreinte, 120); }
 zone.addEventListener('input', change);
-function poser(t) { zone.value = t; editer(); change(); zone.scrollTop = 0; }
+/* Ce que raconte le fichier ouvert ou le texte collé. Oublié dès que tout le texte est remplacé. */
+const VIDE = { indices: [], faits: '' }; let source = VIDE;
+zone.addEventListener('beforeinput', () => { if (zone.selectionStart === 0 && zone.selectionEnd === zone.value.length) source = VIDE; });
+zone.addEventListener('paste', e => { const tout = zone.selectionStart === 0 && zone.selectionEnd === zone.value.length, I = indicesCollage(e.clipboardData?.getData('text/html'));
+  if (tout) source = VIDE;
+  /* « beforeinput » passe juste après : on ajoute les indices une fois le texte en place. */
+  if (I.length) setTimeout(() => { const deja = tout ? VIDE : source, noms = new Set(deja.indices.map(i => i.nom)); source = { ...deja, indices: [...deja.indices, ...I.filter(i => !noms.has(i.nom))] }; }); });
+function poser(t, s = VIDE) { source = s; zone.value = t; editer(); change(); zone.scrollTop = 0; }
 function editer() { lecture.hidden = true; zone.hidden = false; $('#modifier').hidden = true; }
 function montrer() { lecture.hidden = false; zone.hidden = true; $('#modifier').hidden = false; }
 $('#modifier').onclick = () => { editer(); zone.focus(); };
@@ -63,7 +71,7 @@ $('#exemple').onclick = () => poser(EXEMPLE);
 $('#ouvrir').onclick = () => $('#fichier').click();
 $('#fichier').onchange = e => { ouvrir(e.target.files[0]); e.target.value = ''; };
 async function ouvrir(f) { if (!f) return; $('#compte').textContent = 'Lecture du fichier…';
-  try { poser(await lireFichier(f)); } catch (e) { compter(); $('#r-' + mode).replaceChildren(erreur(e.message)); } }
+  try { const { texte, ...s } = await lireAvecIndices(f); poser(texte, s); } catch (e) { compter(); $('#r-' + mode).replaceChildren(erreur(e.message)); } }
 const feuille = $('#feuille');
 ['dragover', 'dragleave', 'drop'].forEach(t => feuille.addEventListener(t, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); feuille.classList.toggle('depot', t === 'dragover'); if (t === 'drop') ouvrir(e.dataTransfer.files[0]); }));
 
@@ -115,10 +123,11 @@ $('#go-ia').onclick = async e => {
 /* Filigranes lisibles sans clé : le résultat est un fait, on le sépare de l'avis du détecteur. */
 const zonesMarques = t => chercherMarques(t).flatMap((m, i) => m.zones.map(([a, b]) => ({ debut: a, fin: b, classe: 'marque-ia' + (/[^\p{Cf}\p{Zs}\p{Mn}\p{Co}]/u.test(t.slice(a, b)) ? '' : ' cachee'), cible: 'm' + i, titre: m.nom })));
 function montrerMarques(t) { const Z = zonesMarques(t); Z.length ? surligner(t, Z) : editer(); }
-function filigranes(t) { const M = chercherMarques(t);
+function filigranes(t) { const M = chercherMarques(t), S = source.indices;
   return h('div', { classe: 'filigranes' }, h('h3', {}, 'Filigranes et traces cachées'),
-    M.length ? h('ul', { classe: 'cartes' }, M.map((m, i) => h('li', { id: 'm' + i, classe: m.niveau }, h('span', { classe: 'etiq' }, m.nom, ' ', h('small', {}, nb(m.zones.length, 'fois', 'fois'))), h('p', {}, m.mot), h('button', { type: 'button', classe: 'lien', onclick: () => relier('m' + i, true) }, 'Voir dans le texte'))))
+    M.length || S.length ? h('ul', { classe: 'cartes' }, S.map(i => h('li', { classe: i.niveau }, h('span', { classe: 'etiq' }, i.nom), h('p', {}, i.mot))), M.map((m, i) => h('li', { id: 'm' + i, classe: m.niveau }, h('span', { classe: 'etiq' }, m.nom, ' ', h('small', {}, nb(m.zones.length, 'fois', 'fois'))), h('p', {}, m.mot), h('button', { type: 'button', classe: 'lien', onclick: () => relier('m' + i, true) }, 'Voir dans le texte'))))
       : h('p', {}, 'Aucune marque lisible dans ce texte.'),
+    source.faits ? h('p', { classe: 'aide' }, `Fichier ${source.faits}.`) : null, source.rate ? h('p', { classe: 'aide' }, "Les informations de ce fichier n'ont pas pu être lues.") : null,
     h('p', { classe: 'aide' }, 'Gemini, ChatGPT et Claude peuvent aussi cacher un filigrane dans le choix des mots. Seul leur fabricant peut le lire. ', h('a', { href: '#comprendre' }, 'Pourquoi\u00a0?'))); }
 function mesures(t) { const { indices } = mesurer(t); if (!indices.length) return h('div');
   return h('div', {}, h('h3', {}, 'Le style, mesuré sans IA'), h('p', { classe: 'aide' }, 'Ces mesures aident à relire. Elles ne changent pas le résultat du détecteur.'), h('ul', { classe: 'mesures' }, indices.map(i => h('li', { classe: i.note ? 'note' : '' }, h('div', {}, h('span', {}, i.nom), h('span', {}, i.valeur)), h('p', {}, i.mot))))); }
@@ -133,7 +142,7 @@ function afficherIa(t, x) {
     x.mots < 100 ? h('p', { classe: 'aide' }, 'Texte court : le résultat est moins sûr en dessous de 100 mots.') : null,
     h('div', { classe: 'avis' }, h('p', {}, alerte ? "C'est un indice, pas une preuve. Un texte humain très scolaire ou universitaire peut être signalé à tort." : "Un texte d'IA bien repris à la main peut passer. Ce résultat ne garantit rien.")),
     h('div', { classe: 'rangee' }, bouton), zoneExp, filigranes(t), mesures(t));
-  const Z = zonesMarques(t); if (Z.length) r.prepend(r.querySelector('.filigranes'));
+  const Z = zonesMarques(t); if (Z.length || source.indices.length) r.prepend(r.querySelector('.filigranes'));
   surligner(t, [...autour(x.passages, Z.map(z => [z.debut, z.fin])).map(([a, b]) => ({ debut: a, fin: b, classe: 'fixe' })), ...Z]);
   if (explication?.t === t) explication.rendre(zoneExp);
 }

@@ -32,6 +32,8 @@ Colle un texte, ou dépose un PDF ou un fichier Word.
 | Caractères invisibles et messages cachés | Oui |
 | Codes laissés par ChatGPT, Gemini, Claude ou Grok dans un copier-coller | Oui |
 | Lettres d'un autre alphabet qui imitent les nôtres | Oui |
+| Fichiers Word et PDF : liens signés par une IA, texte masqué, programme de création, temps d'édition | Oui |
+| Texte collé depuis la page de ChatGPT, Gemini ou Claude | Oui, si le code de la page est copié avec |
 | Filigranes statistiques : SynthID (Gemini), textGrain (ChatGPT), filigrane de Claude | Non |
 
 Les filigranes statistiques sont cachés dans le choix des mots. Il faut la clé secrète du fabricant pour les lire. OpenAI et Anthropic réservent leur détecteur de texte à des [organismes](https://help.openai.com/en/articles/8912793-provenance-signals-in-content-processed-by-openai-tools) [agréés](https://support.claude.com/en/articles/16266773-how-claude-marks-ai-generated-content).
@@ -75,6 +77,7 @@ Du HTML, du CSS et du JavaScript, sans framework ni étape de build.
 | `js/detecteur.worker.js` | Détecteur Teneur, avec ONNX Runtime Web |
 | `js/ollama.js`, `js/correction.js` | Dialogue avec Ollama et corrections proposées |
 | `js/marques.js` | Filigranes et traces cachées (tests : `node --test tests/marques.test.mjs`) |
+| `js/provenance.js` | Indices du fichier et du copier-coller (tests : `node --test tests/provenance.test.mjs`) |
 | `js/plagiat.js` | Comparaison aux sources |
 | `js/fichiers.js` | Lecture des PDF et des fichiers Word |
 | `js/regles.js`, `js/indices.js` | Fautes et mesures de style repérées sans IA |
