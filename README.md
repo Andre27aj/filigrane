@@ -1,5 +1,7 @@
 <div align="center">
 
+<sub>**Français** · [English](README.en.md)</sub>
+
 <img src="icone.svg" width="96" alt="Icône de Filigrane">
 
 # Filigrane
