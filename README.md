@@ -15,7 +15,7 @@ Gratuit, sans compte, et ton texte n'est envoyé à aucun serveur.
 
 ## Trois vérifications
 
-Colle un texte, ou dépose un PDF ou un fichier Word.
+Colle un texte, ou dépose un PDF ou un fichier Word. Un fichier Word s'affiche avec sa mise en page, et les passages sont surlignés dedans.
 
 | | | Ollama |
 |---|---|---|
@@ -79,6 +79,7 @@ Du HTML, du CSS et du JavaScript, sans framework ni étape de build.
 | `js/marques.js` | Filigranes et traces cachées (tests : `node --test tests/marques.test.mjs`) |
 | `js/provenance.js` | Indices du fichier et du copier-coller (tests : `node --test tests/provenance.test.mjs`) |
 | `js/plagiat.js` | Comparaison aux sources |
+| `js/document.js` | Affichage des fichiers Word avec leur mise en page (docx-preview) |
 | `js/fichiers.js` | Lecture des PDF et des fichiers Word |
 | `js/regles.js`, `js/indices.js` | Fautes et mesures de style repérées sans IA |
 | `js/contenu.js` | Instructions données à l'IA, modèles conseillés, texte d'exemple |
@@ -92,4 +93,4 @@ Le site est servi par un Worker Cloudflare : `npx wrangler deploy`. Pour ta prop
 ## Licences
 
 - Le détecteur [Teneur 1.0-S](https://huggingface.co/IntelligencesOuvertes/teneur-french-ai-detector-1.0-S), par Intelligences Ouvertes, est sous licence [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/deed.fr) : pas d'usage commercial sans l'accord de ses auteurs.
-- Les autres composants (ONNX Runtime Web, PDF.js, Mammoth, polices) sont détaillés dans [LICENCES.txt](LICENCES.txt).
+- Les autres composants (ONNX Runtime Web, PDF.js, Mammoth, docx-preview, JSZip, polices) sont détaillés dans [LICENCES.txt](LICENCES.txt).

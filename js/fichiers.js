@@ -21,7 +21,7 @@ export async function lireFichier(f) {
   throw new Error('Format non lu. Formats acceptés : PDF, .docx, .txt, .md.');
 }
 const propre = t => t.replace(/\r\n?/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
-let charge = {}; const script = u => charge[u] ??= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => ko(new Error('Lecteur de fichiers introuvable.')); document.head.append(s); });
+let charge = {}; export const script = u => charge[u] ??= new Promise((ok, ko) => { const s = document.createElement('script'); s.src = u; s.onload = ok; s.onerror = () => ko(new Error('Lecteur de fichiers introuvable.')); document.head.append(s); });
 async function ouvrirPdf(b) {
   const L = await import('../vendor/pdf.min.mjs'); L.GlobalWorkerOptions.workerSrc = new URL('../vendor/pdf.worker.min.mjs', import.meta.url).href;
   try { return await L.getDocument({ data: b, isEvalSupported: false }).promise; } catch (e) { throw new Error(e.name === 'PasswordException' ? 'Ce PDF est protégé par un mot de passe.' : 'Ce PDF est illisible.'); }

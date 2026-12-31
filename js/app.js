@@ -8,6 +8,7 @@ import { morceaux, comparer, nettoyer, tropChange } from './correction.js';
 import { comparerSources, phrasesAChercher } from './plagiat.js';
 import { lireFichier, lireAvecIndices } from './fichiers.js';
 import { indicesCollage } from './provenance.js';
+import { ouvrirDocument } from './document.js';
 import { FICHES } from './fiches.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -62,35 +63,43 @@ zone.addEventListener('paste', e => { const tout = zone.selectionStart === 0 && 
   if (tout) source = VIDE;
   /* « beforeinput » passe juste après : on ajoute les indices une fois le texte en place. */
   if (I.length) setTimeout(() => { const deja = tout ? VIDE : source, noms = new Set(deja.indices.map(i => i.nom)); source = { ...deja, indices: [...deja.indices, ...I.filter(i => !noms.has(i.nom))] }; }); });
-function poser(t, s = VIDE) { source = s; zone.value = t; editer(); change(); zone.scrollTop = 0; }
-function editer() { lecture.hidden = true; zone.hidden = false; $('#modifier').hidden = true; }
-function montrer() { lecture.hidden = false; zone.hidden = true; $('#modifier').hidden = false; }
+/* Le fichier Word affiché tel quel. Il ne sert plus dès que le texte est modifié. */
+const papier = $('#papier'); let doc = null; const docOk = t => doc && t === doc.texte;
+function poser(t, s = VIDE, d = null) { source = s; doc = d; zone.value = t; change(); repos(); zone.scrollTop = 0; }
+/* Vue sans surlignage : le document s'il y en a un, sinon la zone où l'on écrit. */
+function repos() { if (docOk(zone.value)) { doc.montrer(); montrer(true); } else editer(); }
+function editer() { lecture.hidden = papier.hidden = true; zone.hidden = false; $('#modifier').hidden = true; }
+function montrer(surDoc = false) { lecture.hidden = surDoc; papier.hidden = !surDoc; zone.hidden = true; $('#modifier').hidden = false; }
 $('#modifier').onclick = () => { editer(); zone.focus(); };
 $('#effacer').onclick = () => { poser(''); zone.focus(); };
 $('#exemple').onclick = () => poser(EXEMPLE);
 $('#ouvrir').onclick = () => $('#fichier').click();
 $('#fichier').onchange = e => { ouvrir(e.target.files[0]); e.target.value = ''; };
 async function ouvrir(f) { if (!f) return; $('#compte').textContent = 'Lecture du fichier…';
-  try { const { texte, ...s } = await lireAvecIndices(f); poser(texte, s); } catch (e) { compter(); $('#r-' + mode).replaceChildren(erreur(e.message)); } }
+  try { const { texte, ...s } = await lireAvecIndices(f); let d = null;
+    if (/\.docx$/i.test(f.name)) try { d = await ouvrirDocument(f, papier); } catch (x) { console.warn('Mise en page illisible, texte seul', x); }
+    if (d) brancherPapier(); poser(d ? d.texte : texte, s, d); } catch (e) { compter(); $('#r-' + mode).replaceChildren(erreur(e.message)); } }
 const feuille = $('#feuille');
 ['dragover', 'dragleave', 'drop'].forEach(t => feuille.addEventListener(t, e => { if (!e.dataTransfer?.types.includes('Files')) return; e.preventDefault(); feuille.classList.toggle('depot', t === 'dragover'); if (t === 'drop') ouvrir(e.dataTransfer.files[0]); }));
 
 /* Affiche le texte avec des zones surlignées et cliquables. */
 function surligner(t, zones) {
+  if (docOk(t)) { doc.montrer(zones); return montrer(true); }
   const N = []; let p = 0;
   for (const z of [...zones].sort((a, b) => a.debut - b.debut)) { if (z.debut < p) continue; N.push(t.slice(p, z.debut)); N.push(h('mark', { classe: z.classe, ...(z.cible ? { tabindex: 0, role: 'button', 'data-cible': z.cible, title: z.titre } : {}) }, t.slice(z.debut, z.fin))); p = z.fin; }
   N.push(t.slice(p)); lecture.replaceChildren(...N); montrer();
 }
 function relier(id, versTexte) {
-  $$('.actif').forEach(x => x.classList.remove('actif'));
-  const c = document.getElementById(id), m = lecture.querySelector(`[data-cible="${id}"]`); c?.classList.add('actif'); m?.classList.add('actif');
+  [...$$('.actif'), ...(papier.shadowRoot?.querySelectorAll('.actif') || [])].forEach(x => x.classList.remove('actif'));
+  const c = document.getElementById(id), m = (papier.hidden ? lecture : papier.shadowRoot).querySelector(`[data-cible="${id}"]`); c?.classList.add('actif'); m?.classList.add('actif');
   (versTexte ? m : c)?.scrollIntoView({ block: 'center', behavior: matchMedia('(prefers-reduced-motion:reduce)').matches ? 'auto' : 'smooth' });
 }
-lecture.addEventListener('click', e => { const m = e.target.closest('[data-cible]'); if (m) relier(m.dataset.cible); });
-lecture.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.cible) { e.preventDefault(); relier(e.target.dataset.cible); } });
+const auClic = e => { const m = e.target.closest?.('[data-cible]'); if (m) relier(m.dataset.cible); }, auClavier = e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.dataset.cible) { e.preventDefault(); relier(e.target.dataset.cible); } };
+lecture.addEventListener('click', auClic); lecture.addEventListener('keydown', auClavier);
+function brancherPapier() { const o = papier.shadowRoot; o.onclick = auClic; o.onkeydown = auClavier; }
 
 /* ---------- Onglets ---------- */
-function onglet(m) { mode = m; $$('[data-mode]').forEach(b => { const o = b.dataset.mode === m; b.setAttribute('aria-selected', o); b.tabIndex = o ? 0 : -1; $('#p-' + b.dataset.mode).hidden = !o; }); resultats[m] ? resultats[m]() : editer(); }
+function onglet(m) { mode = m; $$('[data-mode]').forEach(b => { const o = b.dataset.mode === m; b.setAttribute('aria-selected', o); b.tabIndex = o ? 0 : -1; $('#p-' + b.dataset.mode).hidden = !o; }); resultats[m] ? resultats[m]() : repos(); }
 $$('[data-mode]').forEach((b, i, L) => { b.onclick = () => onglet(b.dataset.mode); b.onkeydown = e => { const d = { ArrowRight: 1, ArrowLeft: -1 }[e.key]; if (d) { const n = L[(i + d + L.length) % L.length]; onglet(n.dataset.mode); n.focus(); } }; });
 function arreter() { travail?.abort(); travail = null; }
 function manque(r) { if (zone.value.trim()) return false; r.replaceChildren(erreur('Colle un texte ou ouvre un fichier pour commencer.')); editer(); zone.focus(); return true; }
@@ -122,7 +131,7 @@ $('#go-ia').onclick = async e => {
 };
 /* Filigranes lisibles sans clé : le résultat est un fait, on le sépare de l'avis du détecteur. */
 const zonesMarques = t => chercherMarques(t).flatMap((m, i) => m.zones.map(([a, b]) => ({ debut: a, fin: b, classe: 'marque-ia' + (/[^\p{Cf}\p{Zs}\p{Mn}\p{Co}]/u.test(t.slice(a, b)) ? '' : ' cachee'), cible: 'm' + i, titre: m.nom })));
-function montrerMarques(t) { const Z = zonesMarques(t); Z.length ? surligner(t, Z) : editer(); }
+function montrerMarques(t) { const Z = zonesMarques(t); Z.length ? surligner(t, Z) : repos(); }
 function filigranes(t) { const M = chercherMarques(t), S = source.indices;
   return h('div', { classe: 'filigranes' }, h('h3', {}, 'Filigranes et traces cachées'),
     M.length || S.length ? h('ul', { classe: 'cartes' }, S.map(i => h('li', { classe: i.niveau }, h('span', { classe: 'etiq' }, i.nom), h('p', {}, i.mot))), M.map((m, i) => h('li', { id: 'm' + i, classe: m.niveau }, h('span', { classe: 'etiq' }, m.nom, ' ', h('small', {}, nb(m.zones.length, 'fois', 'fois'))), h('p', {}, m.mot), h('button', { type: 'button', classe: 'lien', onclick: () => relier('m' + i, true) }, 'Voir dans le texte'))))
@@ -138,7 +147,7 @@ function afficherIa(t, x) {
   const [titre, mot] = VERDICTS[x.verdict], alerte = x.verdict !== 'humain';
   const zoneExp = h('div'), bouton = h('button', { type: 'button', classe: 'second', onclick: () => expliquer(t, x, zoneExp, bouton) }, "Demander à mon IA d'expliquer");
   mettre(r, h('p', { classe: 'verdict' }, titre), h('p', {}, mot),
-    alerte ? h('div', {}, h('div', { classe: 'jauge', role: 'img', 'aria-label': `Part estimée écrite par une IA : ${pct(x.part)}` }, h('i', { classe: 'v', style: `width:${x.part * 100}%` })), h('p', { classe: 'legende' }, `Part de mots sans doute écrits par une IA : ${pct(x.part)}`)) : null,
+    alerte ? h('div', {}, h('div', { classe: 'jauge', role: 'img', 'aria-label': `Part estimée écrite par une IA : ${pct(x.part)}` }, h('i', { classe: 'v', style: `width:${x.part * 100}%` })), h('p', { classe: 'legende' }, `${pct(x.part)} des mots semblent écrits par une IA. Ce n'est pas la probabilité que le texte en vienne.`)) : null,
     x.mots < 100 ? h('p', { classe: 'aide' }, 'Texte court : le résultat est moins sûr en dessous de 100 mots.') : null,
     h('div', { classe: 'avis' }, h('p', {}, alerte ? "C'est un indice, pas une preuve. Un texte humain très scolaire ou universitaire peut être signalé à tort." : "Un texte d'IA bien repris à la main peut passer. Ce résultat ne garantit rien.")),
     h('div', { classe: 'rangee' }, bouton), zoneExp, filigranes(t), mesures(t));
@@ -194,7 +203,8 @@ $('#go-grammaire').onclick = async e => {
 const texteFinal = () => G.seg.map(s => s.type === 'egal' ? s.texte : s.etat === 'accepte' ? s.apres : s.avant).join('');
 function afficherGrammaire() {
   const C = G.seg.filter(s => s.type === 'change'), r = $('#r-grammaire'), reste = C.filter(s => s.etat === 'propose').length, acc = C.filter(s => s.etat === 'accepte').length;
-  lecture.replaceChildren(...G.seg.map(s => s.type === 'egal' ? s.texte : h('span', { classe: 'chg ' + s.etat, 'data-cible': s.id, tabindex: 0, role: 'button', title: 'Voir la correction' }, s.etat === 'propose' ? [s.avant && h('del', {}, s.avant), s.apres && h('ins', {}, (s.avant.trim() ? ' ' : '') + s.apres.trimEnd())] : s.etat === 'accepte' ? s.apres || '\u200b' : s.avant || '\u200b'))); montrer();
+  if (docOk(G.t)) { let p = 0; const Z = []; for (const s of G.seg) { const n = (s.texte ?? s.avant).length; if (s.type === 'change') Z.push({ debut: p, fin: p + n, classe: 'chg ' + s.etat, cible: s.id, titre: 'Voir la correction', apres: s.etat === 'refuse' ? '' : s.apres, remplace: s.etat === 'accepte' }); p += n; } doc.montrer(Z); montrer(true); }
+  else { lecture.replaceChildren(...G.seg.map(s => s.type === 'egal' ? s.texte : h('span', { classe: 'chg ' + s.etat, 'data-cible': s.id, tabindex: 0, role: 'button', title: 'Voir la correction' }, s.etat === 'propose' ? [s.avant && h('del', {}, s.avant), s.apres && h('ins', {}, (s.avant.trim() ? ' ' : '') + s.apres.trimEnd())] : s.etat === 'accepte' ? s.apres || '\u200b' : s.avant || '\u200b'))); montrer(); }
   const tout = etat => { C.forEach(s => { if (s.etat === 'propose' || etat === 'propose') s.etat = etat; }); afficherGrammaire(); };
   const cop = h('button', { type: 'button', classe: 'second', onclick: () => copier(texteFinal(), cop) }, 'Copier le texte');
   mettre(r, h('p', { classe: 'verdict' }, C.length ? nb(C.length, 'correction proposée', 'corrections proposées') : G.arret ? 'Analyse arrêtée' : 'Aucune faute trouvée'),
@@ -226,7 +236,7 @@ function afficherRegles(t, L) {
 
 /* ---------- Plagiat ---------- */
 const sources = [];
-function listerSources() { $('#sources').replaceChildren(...sources.map((s, i) => h('li', {}, h('span', {}, s.nom, ' ', h('small', {}, nb(mots(s.texte).length, 'mot', 'mots'))), h('button', { type: 'button', classe: 'lien', 'aria-label': 'Retirer ' + s.nom, onclick: () => { sources.splice(i, 1); listerSources(); } }, 'Retirer')))); resultats.plagiat = null; $('#r-plagiat').replaceChildren(); if (mode === 'plagiat') editer(); }
+function listerSources() { $('#sources').replaceChildren(...sources.map((s, i) => h('li', {}, h('span', {}, s.nom, ' ', h('small', {}, nb(mots(s.texte).length, 'mot', 'mots'))), h('button', { type: 'button', classe: 'lien', 'aria-label': 'Retirer ' + s.nom, onclick: () => { sources.splice(i, 1); listerSources(); } }, 'Retirer')))); resultats.plagiat = null; $('#r-plagiat').replaceChildren(); if (mode === 'plagiat') repos(); }
 $('#ajout-fichier').onclick = () => $('#fichiers-source').click();
 $('#fichiers-source').onchange = async e => { const F = [...e.target.files]; e.target.value = ''; const rates = []; for (const f of F) try { sources.push({ nom: f.name, texte: await lireFichier(f) }); } catch (x) { rates.push(`${f.name} : ${x.message}`); } listerSources(); if (rates.length) $('#r-plagiat').replaceChildren(erreur(rates.join(' '))); };
 const forme = $('#forme-source');
@@ -260,7 +270,7 @@ async function juger(p, f, z, b) { if (!exigerOllama(z)) return; b.disabled = tr
 /* ---------- Ollama ---------- */
 let E = { etat: 'attente', modeles: [] }, tirage = null;
 const pret = () => E.etat === 'pret', modele = () => $('#modele').value;
-const ETATS = { attente: ["Recherche d'Ollama…", '', ''], pret: ['IA prête', 'Tout est prêt', 'Ollama répond et une IA est installée.'], vide: ['Ollama sans IA', 'Il ne manque que l’IA', 'Ollama répond, mais aucun modèle n’est installé. Passe à l’étape 3.'], refuse: ['Ollama à autoriser', 'Ollama refuse ce site', 'Il est bien ouvert, mais il n’accepte pas encore Filigrane. Passe à l’étape 2.'], absent: ['Installer Ollama', 'Ollama introuvable', 'Il n’est pas installé, pas ouvert, ou ton navigateur bloque l’accès. Commence par l’étape 1.'] };
+const ETATS = { attente: ["Vérification…", '', ''], pret: ['Grammaire prête', 'Tout est prêt', 'Ollama répond et une IA est installée.'], vide: ['Grammaire : il manque une IA', 'Il ne manque que l’IA', 'Ollama répond, mais aucun modèle n’est installé. Passe à l’étape 3.'], refuse: ['Grammaire : à autoriser', 'Ollama refuse ce site', 'Il est bien ouvert, mais il n’accepte pas encore Filigrane. Passe à l’étape 2.'], absent: ['Grammaire : à installer', 'Ollama introuvable', 'Il n’est pas installé, pas ouvert, ou ton navigateur bloque l’accès. Commence par l’étape 1.'] };
 function exigerOllama(z) { if (pret()) { fermerDetecteur(); return true; } const [, t, m] = ETATS[E.etat === 'attente' ? 'absent' : E.etat]; z.replaceChildren(h('div', { classe: 'avis' }, h('p', {}, h('strong', {}, t + '. '), m.replace(/ (?:Passe|Commence).*$/, ' '), h('a', { href: '#installer' }, "Voir comment faire")))); return false; }
 let encours;
 function rafraichir() { return encours ??= (async () => { E = await O.etat(); encours = null;
@@ -335,5 +345,6 @@ $('#modelfile').onclick = () => { const m = modele() || PALIERS.find(p => p.ram 
 $('#adresse').value = O.adresse();
 $('#forme-adresse').onsubmit = e => { e.preventDefault(); const v = $('#adresse').value.trim().replace(/\/+$/, ''); O.changerAdresse(v || 'http://localhost:11434'); $('#adresse').value = O.adresse(); rafraichir(); };
 
+globalThis.caches?.has('filigrane-detecteur-1').then(oui => { $('#poids').hidden = oui; }).catch(() => {});
 instructions(); conseil(); empreinte(); compter(); page(false); rafraichir();
 document.addEventListener('visibilitychange', () => { if (!document.hidden && !tirage && !pret()) rafraichir(); });

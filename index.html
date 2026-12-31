@@ -17,19 +17,20 @@
   <nav aria-label="Pages">
     <a href="#verifier">Vérifier</a><a href="#installer">Installer</a><a href="#choisir">Choisir son IA</a><a href="#instructions">Instructions</a><a href="#comprendre">Comprendre</a>
   </nav>
-  <div class="branche"><a id="pastille" class="pastille" href="#installer" data-etat="attente">Recherche d'Ollama…</a>
+  <div class="branche"><a id="pastille" class="pastille" href="#installer" data-etat="attente">Vérification…</a>
   <select id="modele" aria-label="IA utilisée" hidden></select></div>
 </header>
 <noscript><p class="avis">Filigrane a besoin de JavaScript pour lire ton texte sur ton ordinateur.</p></noscript>
 <main id="contenu" tabindex="-1">
 
 <section data-page="verifier">
-  <h1 class="cache">Vérifier un texte</h1>
+  <div class="accueil"><h1>Vérifie ton texte</h1><p>Dépose un fichier ou colle ton texte. Filigrane cherche les traces d'IA, les fautes et le plagiat, directement sur ton appareil. Il n'y a rien à installer, sauf pour corriger la grammaire.</p></div>
   <div class="atelier">
     <div class="feuille" id="feuille">
       <svg id="empreinte" class="empreinte" viewBox="0 0 800 84" preserveAspectRatio="none" aria-hidden="true"></svg>
-      <textarea id="texte" spellcheck="false" aria-label="Ton texte" placeholder="Colle ton texte ici, ou dépose un PDF ou un fichier Word."></textarea>
+      <textarea id="texte" spellcheck="false" aria-label="Ton texte" placeholder="Dépose ici un fichier Word ou un PDF, ou colle ton texte.&#10;&#10;Si tu as le fichier d'origine, dépose-le : il contient des indices que le texte seul ne montre pas."></textarea>
       <div id="lecture" class="lecture" hidden></div>
+      <div id="papier" class="papier" hidden></div>
       <div class="pied">
         <button type="button" class="lien" id="ouvrir">Ouvrir un fichier</button>
         <button type="button" class="lien" id="exemple">Essayer un exemple</button>
@@ -46,12 +47,13 @@
         <button role="tab" id="t-plagiat" aria-controls="p-plagiat" aria-selected="false" data-mode="plagiat" tabindex="-1">Plagiat</button>
       </div>
       <div role="tabpanel" id="p-ia" aria-labelledby="t-ia">
-        <p class="intro">Un détecteur spécialisé dans le français lit ton texte dans le navigateur, à partir de 50 mots. Filigrane cherche aussi les marques cachées, quelle que soit la longueur. Tout marche sans Ollama.</p>
+        <p class="intro">Un détecteur spécialisé dans le français lit ton texte dans le navigateur, à partir de 50 mots. Filigrane cherche aussi les marques cachées et les indices du fichier.</p>
+        <p class="aide" id="poids">La première fois, le détecteur se télécharge (164 Mo). Préfère le Wi-Fi.</p>
         <button type="button" class="action" id="go-ia">Chercher des traces d'IA</button>
         <div class="resultat" id="r-ia" aria-live="polite"></div>
       </div>
       <div role="tabpanel" id="p-grammaire" aria-labelledby="t-grammaire" hidden>
-        <p class="intro">L'IA de ton ordinateur propose des corrections. Tu acceptes ou tu refuses chacune d'elles.</p>
+        <p class="intro">Une IA propose des corrections. Tu acceptes ou tu refuses chacune d'elles. Elle tourne sur ton ordinateur grâce à Ollama, un logiciel gratuit à <a href="#installer">installer une fois</a>. Sans lui, seules les fautes les plus courantes sont repérées.</p>
         <button type="button" class="action" id="go-grammaire">Corriger le texte</button>
         <div class="resultat" id="r-grammaire" aria-live="polite"></div>
       </div>
