@@ -1,0 +1,6 @@
+{
+  "name": "filigrane",
+  "compatibility_date": "2026-12-01",
+  "assets": { "directory": "." },
+  "routes": [{ "pattern": "filigrane.ajoaquim.com", "custom_domain": true }]
+}

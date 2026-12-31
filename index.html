@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Filigrane, vérifie ton texte sur ton ordinateur</title>
+<meta name="description" content="Traces d'IA, grammaire et plagiat. Gratuit, et ton texte ne quitte pas ton ordinateur.">
+<link rel="icon" href="icone.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="css/style.css">
+<script type="module" src="js/app.js"></script>
+</head>
+<body>
+<a class="saut" href="#contenu">Aller au contenu</a>
+<header class="tete">
+  <a class="marque" href="#verifier"><img src="icone.svg" alt="" width="30" height="30">Filigrane</a>
+  <nav aria-label="Pages">
+    <a href="#verifier">Vérifier</a><a href="#installer">Installer</a><a href="#choisir">Choisir son IA</a><a href="#instructions">Instructions</a><a href="#comprendre">Comprendre</a>
+  </nav>
+  <div class="branche"><a id="pastille" class="pastille" href="#installer" data-etat="attente">Recherche d'Ollama…</a>
+  <select id="modele" aria-label="IA utilisée" hidden></select></div>
+</header>
+<noscript><p class="avis">Filigrane a besoin de JavaScript pour lire ton texte sur ton ordinateur.</p></noscript>
+<main id="contenu" tabindex="-1">
+
+<section data-page="verifier">
+  <h1 class="cache">Vérifier un texte</h1>
+  <div class="atelier">
+    <div class="feuille" id="feuille">
+      <svg id="empreinte" class="empreinte" viewBox="0 0 800 84" preserveAspectRatio="none" aria-hidden="true"></svg>
+      <textarea id="texte" spellcheck="false" aria-label="Ton texte" placeholder="Colle ton texte ici, ou dépose un PDF ou un fichier Word."></textarea>
+      <div id="lecture" class="lecture" hidden></div>
+      <div class="pied">
+        <button type="button" class="lien" id="ouvrir">Ouvrir un fichier</button>
+        <button type="button" class="lien" id="exemple">Essayer un exemple</button>
+        <button type="button" class="lien" id="modifier" hidden>Modifier le texte</button>
+        <button type="button" class="lien" id="effacer" hidden>Effacer</button>
+        <span id="compte" class="compte" aria-live="polite"></span>
+        <input type="file" id="fichier" accept=".pdf,.docx,.txt,.md,.tex" hidden>
+      </div>
+    </div>
+    <div class="panneau">
+      <div class="choix" role="tablist" aria-label="Que veux-tu vérifier ?">
+        <button role="tab" id="t-ia" aria-controls="p-ia" aria-selected="true" data-mode="ia">Traces d'IA</button>
+        <button role="tab" id="t-grammaire" aria-controls="p-grammaire" aria-selected="false" data-mode="grammaire" tabindex="-1">Grammaire</button>
+        <button role="tab" id="t-plagiat" aria-controls="p-plagiat" aria-selected="false" data-mode="plagiat" tabindex="-1">Plagiat</button>
+      </div>
+      <div role="tabpanel" id="p-ia" aria-labelledby="t-ia">
+        <p class="intro">Un détecteur spécialisé dans le français lit ton texte dans le navigateur. Il marche sans Ollama, à partir de 50 mots.</p>
+        <button type="button" class="action" id="go-ia">Chercher des traces d'IA</button>
+        <div class="resultat" id="r-ia" aria-live="polite"></div>
+      </div>
+      <div role="tabpanel" id="p-grammaire" aria-labelledby="t-grammaire" hidden>
+        <p class="intro">L'IA de ton ordinateur propose des corrections. Tu acceptes ou tu refuses chacune d'elles.</p>
+        <button type="button" class="action" id="go-grammaire">Corriger le texte</button>
+        <div class="resultat" id="r-grammaire" aria-live="polite"></div>
+      </div>
+      <div role="tabpanel" id="p-plagiat" aria-labelledby="t-plagiat" hidden>
+        <p class="intro">Ajoute les sources que tu as utilisées : cours, articles, anciens rendus. Filigrane les compare à ton texte.</p>
+        <ul id="sources" class="sources"></ul>
+        <div class="rangee"><button type="button" class="second" id="ajout-fichier">Ajouter des fichiers</button><button type="button" class="second" id="ajout-texte">Coller une source</button></div>
+        <input type="file" id="fichiers-source" accept=".pdf,.docx,.txt,.md,.tex" multiple hidden>
+        <form id="forme-source" class="forme" hidden>
+          <label>Nom de la source<input id="nom-source" maxlength="80" placeholder="Article de cours"></label>
+          <label>Texte de la source<textarea id="texte-source" rows="6" required></textarea></label>
+          <div class="rangee"><button class="second">Ajouter la source</button><button type="button" class="lien" id="annule-source">Annuler</button></div>
+        </form>
+        <button type="button" class="action" id="go-plagiat">Comparer aux sources</button>
+        <div class="resultat" id="r-plagiat" aria-live="polite"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<section data-page="installer" class="page" hidden>
+  <h1>Installer l'IA sur ton ordinateur</h1>
+  <p class="chapo">La grammaire et les explications utilisent Ollama, un logiciel gratuit qui fait tourner l'IA chez toi. Compte dix minutes, surtout du téléchargement. Le détecteur d'IA et la comparaison de sources marchent déjà sans lui.</p>
+  <div class="diagnostic" id="diagnostic" aria-live="polite"></div>
+  <div class="choix petit" id="systemes" role="group" aria-label="Ton ordinateur"><button type="button" data-os="mac">Mac</button><button type="button" data-os="windows">Windows</button><button type="button" data-os="linux">Linux</button></div>
+  <ol class="etapes" id="etapes"></ol>
+  <h2>Si ça coince</h2>
+  <div class="fiches">
+    <details><summary>« Ollama refuse ce site »</summary><p>Ollama bloque par sécurité les sites qu'il ne connaît pas. Refais l'étape 2, puis quitte complètement Ollama avant de le rouvrir : fermer la fenêtre ne suffit pas, il reste actif près de l'horloge.</p></details>
+    <details><summary>« Ollama introuvable » alors qu'il est ouvert</summary><p>Ton navigateur demande peut-être l'autorisation d'accéder aux appareils ou applis de ton réseau local : réponds « Autoriser ». Si tu as déjà refusé, clique sur l'icône à gauche de l'adresse du site pour changer ce réglage. Avec Safari, essaie plutôt Chrome, Edge ou Firefox.</p></details>
+    <details><summary>C'est très lent</summary><p>Prends un modèle plus petit et ferme les applis lourdes. Sans carte graphique récente ni puce Apple, un paragraphe peut prendre une demi-minute. La première réponse est toujours la plus longue, car l'IA se charge en mémoire.</p></details>
+    <details><summary>L'ordinateur rame ou l'IA plante</summary><p>Le modèle est trop gros pour ta mémoire. Choisis le palier en dessous dans <a href="#choisir">Choisir son IA</a>.</p></details>
+    <details><summary>Sur téléphone</summary><p>Ollama ne s'installe pas sur téléphone. Le détecteur d'IA et la comparaison de sources peuvent marcher, mais le détecteur télécharge 164 Mo : fais-le en Wi-Fi.</p></details>
+    <details><summary>Supprimer une IA</summary><p>Ouvre le terminal, tape <code>ollama list</code> pour voir les modèles installés, puis <code>ollama rm</code> suivi du nom de celui à enlever.</p></details>
+    <details><summary>Réglage avancé : une autre adresse</summary><form id="forme-adresse" class="forme"><label>Adresse d'Ollama<input id="adresse" inputmode="url"></label><p>Garde une adresse sur ton propre ordinateur. Si tu mets celle d'une autre machine, tes textes y seront envoyés.</p><button class="second">Enregistrer l'adresse</button></form></details>
+  </div>
+</section>
+
+<section data-page="choisir" class="page" hidden>
+  <h1>Choisir son IA</h1>
+  <p class="chapo">Tout dépend de la mémoire vive (RAM) de ton ordinateur. Dis-nous combien tu en as.</p>
+  <div class="choix petit" id="paliers" role="group" aria-label="Mémoire vive"></div>
+  <p class="aide">Pour la trouver : menu Pomme puis « À propos de ce Mac », ou Paramètres, Système, « Informations système » sous Windows.</p>
+  <div id="conseil" class="conseil" aria-live="polite"></div>
+  <h2>Pour la grammaire</h2>
+  <p>On a donné à quatre petites IA les mêmes textes français, avec les instructions de Filigrane, sur un ordinateur sans carte graphique.</p>
+  <div class="defile"><table id="table-grammaire"></table></div>
+  <p class="aide">Test maison de décembre 2026, sur très peu de textes : il donne une tendance, pas un classement. Les modèles plus gros n'ont pas été testés.</p>
+  <h2>Pour repérer un texte d'IA</h2>
+  <div id="texte-detection"></div>
+  <h2>Tous les modèles proposés</h2>
+  <div class="defile"><table id="table-modeles"></table></div>
+  <p class="aide">Tailles relevées sur ollama.com en décembre 2026. Évite les modèles marqués « cloud » : ils envoient ton texte sur un serveur. Filigrane ne les affiche pas.</p>
+</section>
+
+<section data-page="instructions" class="page" hidden>
+  <h1>Les instructions données à l'IA</h1>
+  <p class="chapo">Voici exactement ce que l'IA reçoit avant de lire ton texte. Change une règle, et la prochaine analyse en tient compte.</p>
+  <div class="choix petit" id="consignes" role="tablist" aria-label="Instructions"></div>
+  <p id="consigne-resume" class="aide"></p>
+  <label class="cache" for="consigne">Instructions</label>
+  <textarea id="consigne" class="consigne" spellcheck="false"></textarea>
+  <div class="rangee"><button type="button" class="second" id="copier-consigne">Copier</button><button type="button" class="second" id="modelfile">Télécharger pour Ollama</button><button type="button" class="lien" id="remettre">Remettre la version d'origine</button><span id="consigne-etat" class="aide" aria-live="polite"></span></div>
+  <h2>Les utiliser ailleurs</h2>
+  <p>Avec une autre IA : colle les instructions, puis ton texte juste après. Avec Ollama : télécharge le fichier, ouvre le terminal dans le même dossier, puis lance cette commande. Tu auras ta propre IA, déjà réglée.</p>
+  <div id="commande-modelfile"></div>
+  <h2>Pour bien les modifier</h2>
+  <ul class="liste"><li>Une règle par ligne, avec un exemple entre guillemets. Les petites IA suivent mieux un exemple qu'une explication.</li><li>Dis aussi ce qu'il ne faut pas toucher, sinon l'IA réécrit tout.</li><li>Reste court. Au-delà d'une page, un petit modèle oublie le début.</li><li>Change une chose à la fois, puis refais le même texte pour comparer.</li></ul>
+</section>
+
+<section data-page="comprendre" class="page" hidden></section>
+</main>
+<footer><p>Ton texte reste sur ton ordinateur. Seul le détecteur est téléchargé, une fois.</p><p>Détecteur : <a href="https://huggingface.co/IntelligencesOuvertes/teneur-french-ai-detector-1.0-S" rel="noopener" target="_blank">Teneur 1.0-S</a>, par Intelligences Ouvertes, licence <a href="https://creativecommons.org/licenses/by-nc/4.0/deed.fr" rel="noopener" target="_blank">CC BY-NC 4.0</a>, non modifié. <a href="LICENCES.txt">Licences</a></p></footer>
+</body>
+</html>
