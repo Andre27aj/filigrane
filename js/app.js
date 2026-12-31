@@ -147,8 +147,11 @@ function afficherIa(t, x) {
   if (x.verdict === 'court' || x.verdict === 'injugeable') { r.replaceChildren(filigranes(t), erreur(`Il reste seulement ${nb(x.mots, 'mot exploitable', 'mots exploitables')} une fois les listes, liens et codes écartés. Il en faut 50.`), mesures(t)); return montrerMarques(t); }
   const [titre, mot] = VERDICTS[x.verdict], alerte = x.verdict !== 'humain';
   const zoneExp = h('div'), bouton = h('button', { type: 'button', classe: 'second', onclick: () => expliquer(t, x, zoneExp, bouton) }, "Demander à mon IA d'expliquer");
-  mettre(r, h('p', { classe: 'verdict' }, titre), h('p', {}, mot),
-    alerte ? h('div', {}, h('div', { classe: 'jauge', role: 'img', 'aria-label': `Part estimée écrite par une IA : ${pct(x.part)}` }, h('i', { classe: 'v', style: `width:${x.part * 100}%` })), h('p', { classe: 'legende' }, `${pct(x.part)} des mots semblent écrits par une IA. Ce n'est pas la probabilité que le texte en vienne.`)) : null,
+  mettre(r, h('p', { classe: 'score' }, h('strong', {}, pct(x.part)), h('span', {}, 'du texte semble écrit par une IA')),
+    h('div', { classe: 'jauge', 'aria-hidden': 'true' }, h('i', { classe: 'v', style: `width:${x.part * 100}%` }), h('i', { classe: 'g', style: `width:${100 - x.part * 100}%` })),
+    h('p', { classe: 'legende deux' }, h('span', {}, 'IA'), h('span', {}, 'Humain')),
+    h('p', { classe: 'verdict' }, titre), h('p', {}, mot),
+    h('p', { classe: 'legende' }, "C'est une part du texte, pas la probabilité qu'une IA l'ait écrit."),
     x.mots < 100 ? h('p', { classe: 'aide' }, 'Texte court : le résultat est moins sûr en dessous de 100 mots.') : null,
     h('div', { classe: 'avis' }, h('p', {}, alerte ? "C'est un indice, pas une preuve. Un texte humain très scolaire ou universitaire peut être signalé à tort." : "Un texte d'IA bien repris à la main peut passer. Ce résultat ne garantit rien.")),
     h('div', { classe: 'rangee' }, bouton), zoneExp, filigranes(t), mesures(t));

@@ -36,6 +36,8 @@ export const FICHES = `
 <div class="fiches">
 <details><summary>Ce que le résultat veut dire</summary>
 <p>« Rien de suspect » veut dire que le détecteur n'a rien trouvé, pas que le texte est humain à coup sûr. « Retouché » veut dire qu'il pense lire un mélange. Le pourcentage estime la part de mots écrits par une IA. Ce n'est pas une probabilité d'être coupable.</p></details>
+<details><summary>Est-ce qu'il repère Claude ?</summary>
+<p>Souvent, grâce au style, sans lire son filigrane. Dans un petit essai, il a repéré 8 textes sur 8 écrits par Claude Opus 5.6 : dissertation, mail, récit, avis familier, faux texte d'élève. Il n'a accusé aucun des 4 extraits de Wikipédia de 2019. C'est trop peu pour garantir un taux, et un texte réécrit à la main peut passer.</p></details>
 <details><summary>Il peut se tromper</summary>
 <p>Sur 150 textes humains publics, il en a accusé 2 à tort, tous deux universitaires. Ses auteurs annoncent jusqu'à 6 % d'erreurs sur ce genre de textes. Un style très scolaire ou très neutre augmente le risque. À l'inverse, un texte d'IA bien repris à la main peut passer.</p></details>
 <details><summary>Tu corriges une copie</summary>
