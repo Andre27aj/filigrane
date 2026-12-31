@@ -2,6 +2,7 @@ import { INSTRUCTIONS, MODELES, PALIERS, EXEMPLE } from './contenu.js';
 import { MESURES } from './mesures.js';
 import * as O from './ollama.js';
 import { mots, phrases, mesurer, estFrancais } from './indices.js';
+import { chercherMarques, autour } from './marques.js';
 import { verifierRegles } from './regles.js';
 import { morceaux, comparer, nettoyer, tropChange } from './correction.js';
 import { comparerSources, phrasesAChercher } from './plagiat.js';
@@ -102,29 +103,38 @@ async function detecter(texte) {
 const VERDICTS = { humain: ['Rien de suspect', "Le détecteur n'a pas trouvé de trace nette d'IA."], retouche: ["Sans doute un mélange", "Le détecteur pense qu'une IA a écrit ou réécrit une partie du texte."], genere: ['Ressemble à un texte d’IA', 'Le détecteur pense que la plus grande partie vient d’une IA.'] };
 $('#go-ia').onclick = async e => {
   const r = $('#r-ia'), t = zone.value; if (manque(r)) return;
-  if (mots(t).length < 50) return r.replaceChildren(erreur(`Il faut au moins 50 mots pour juger. Ton texte en a ${mots(t).length}.`));
-  if (!estFrancais(t)) return r.replaceChildren(erreur("Ce détecteur ne lit que le français. Sur une autre langue, son résultat n'aurait pas de valeur."), mesures(t));
+  if (mots(t).length < 50) { resultats.ia = () => { r.replaceChildren(filigranes(t), erreur(`Il faut au moins 50 mots pour juger le style. Ton texte en a ${mots(t).length}.`)); montrerMarques(t); }; return resultats.ia(); }
+  if (!estFrancais(t)) { resultats.ia = () => { r.replaceChildren(filigranes(t), erreur("Ce détecteur ne lit que le français. Sur une autre langue, son résultat n'aurait pas de valeur."), mesures(t)); montrerMarques(t); }; return resultats.ia(); }
   const v = version, b = e.currentTarget, a = avance(); b.disabled = true; r.replaceChildren(a.boite);
   surAvance = d => d.type === 'telecharge' ? a.dire(`Premier lancement : téléchargement du détecteur (${Math.round(d.part * 164)} Mo sur 164)`, d.part) : d.type === 'demarre' ? a.dire('Démarrage du détecteur…', 1) : a.dire('Lecture du texte…', d.part);
   try { const x = await detecter(t); if (v !== version) return;
     resultats.ia = () => afficherIa(t, x); if (mode === 'ia') afficherIa(t, x); }
-  catch (x) { if (v === version) r.replaceChildren(erreur(x.reseau ? 'Le détecteur ne se télécharge pas. Vérifie ta connexion, puis relance.' : 'Le détecteur ne démarre pas dans ce navigateur. Mets-le à jour, ou essaie Chrome, Edge ou Firefox sur ordinateur.'), mesures(t)); console.error(x); }
+  catch (x) { if (v === version) r.replaceChildren(filigranes(t), erreur(x.reseau ? 'Le détecteur ne se télécharge pas. Vérifie ta connexion, puis relance.' : 'Le détecteur ne démarre pas dans ce navigateur. Mets-le à jour, ou essaie Chrome, Edge ou Firefox sur ordinateur.'), mesures(t)); console.error(x); }
   finally { b.disabled = false; }
 };
+/* Filigranes lisibles sans clé : le résultat est un fait, on le sépare de l'avis du détecteur. */
+const zonesMarques = t => chercherMarques(t).flatMap((m, i) => m.zones.map(([a, b]) => ({ debut: a, fin: b, classe: 'marque-ia' + (/[^\p{Cf}\p{Zs}\p{Mn}\p{Co}]/u.test(t.slice(a, b)) ? '' : ' cachee'), cible: 'm' + i, titre: m.nom })));
+function montrerMarques(t) { const Z = zonesMarques(t); Z.length ? surligner(t, Z) : editer(); }
+function filigranes(t) { const M = chercherMarques(t);
+  return h('div', { classe: 'filigranes' }, h('h3', {}, 'Filigranes et traces cachées'),
+    M.length ? h('ul', { classe: 'cartes' }, M.map((m, i) => h('li', { id: 'm' + i, classe: m.niveau }, h('span', { classe: 'etiq' }, m.nom, ' ', h('small', {}, nb(m.zones.length, 'fois', 'fois'))), h('p', {}, m.mot), h('button', { type: 'button', classe: 'lien', onclick: () => relier('m' + i, true) }, 'Voir dans le texte'))))
+      : h('p', {}, 'Aucune marque lisible dans ce texte.'),
+    h('p', { classe: 'aide' }, 'Gemini, ChatGPT et Claude peuvent aussi cacher un filigrane dans le choix des mots. Seul leur fabricant peut le lire. ', h('a', { href: '#comprendre' }, 'Pourquoi\u00a0?'))); }
 function mesures(t) { const { indices } = mesurer(t); if (!indices.length) return h('div');
   return h('div', {}, h('h3', {}, 'Le style, mesuré sans IA'), h('p', { classe: 'aide' }, 'Ces mesures aident à relire. Elles ne changent pas le résultat du détecteur.'), h('ul', { classe: 'mesures' }, indices.map(i => h('li', { classe: i.note ? 'note' : '' }, h('div', {}, h('span', {}, i.nom), h('span', {}, i.valeur)), h('p', {}, i.mot))))); }
 let explication = null;
 function afficherIa(t, x) {
   const r = $('#r-ia');
-  if (x.verdict === 'court' || x.verdict === 'injugeable') { r.replaceChildren(erreur(`Il reste seulement ${nb(x.mots, 'mot exploitable', 'mots exploitables')} une fois les listes, liens et codes écartés. Il en faut 50.`), mesures(t)); return editer(); }
+  if (x.verdict === 'court' || x.verdict === 'injugeable') { r.replaceChildren(filigranes(t), erreur(`Il reste seulement ${nb(x.mots, 'mot exploitable', 'mots exploitables')} une fois les listes, liens et codes écartés. Il en faut 50.`), mesures(t)); return montrerMarques(t); }
   const [titre, mot] = VERDICTS[x.verdict], alerte = x.verdict !== 'humain';
   const zoneExp = h('div'), bouton = h('button', { type: 'button', classe: 'second', onclick: () => expliquer(t, x, zoneExp, bouton) }, "Demander à mon IA d'expliquer");
   mettre(r, h('p', { classe: 'verdict' }, titre), h('p', {}, mot),
     alerte ? h('div', {}, h('div', { classe: 'jauge', role: 'img', 'aria-label': `Part estimée écrite par une IA : ${pct(x.part)}` }, h('i', { classe: 'v', style: `width:${x.part * 100}%` })), h('p', { classe: 'legende' }, `Part de mots sans doute écrits par une IA : ${pct(x.part)}`)) : null,
     x.mots < 100 ? h('p', { classe: 'aide' }, 'Texte court : le résultat est moins sûr en dessous de 100 mots.') : null,
     h('div', { classe: 'avis' }, h('p', {}, alerte ? "C'est un indice, pas une preuve. Un texte humain très scolaire ou universitaire peut être signalé à tort." : "Un texte d'IA bien repris à la main peut passer. Ce résultat ne garantit rien.")),
-    h('div', { classe: 'rangee' }, bouton), zoneExp, mesures(t));
-  surligner(t, x.passages.map(([a, b]) => ({ debut: a, fin: b, classe: 'fixe' })));
+    h('div', { classe: 'rangee' }, bouton), zoneExp, filigranes(t), mesures(t));
+  const Z = zonesMarques(t); if (Z.length) r.prepend(r.querySelector('.filigranes'));
+  surligner(t, [...autour(x.passages, Z.map(z => [z.debut, z.fin])).map(([a, b]) => ({ debut: a, fin: b, classe: 'fixe' })), ...Z]);
   if (explication?.t === t) explication.rendre(zoneExp);
 }
 async function expliquer(t, x, z, b) {
@@ -188,7 +198,7 @@ function carte(s) {
   const dit = h('div'); if (s.pourquoi) dit.append(h('p', {}, s.pourquoi));
   const regler = etat => { s.etat = s.etat === etat ? 'propose' : etat; const y = $('.panneau').scrollTop; afficherGrammaire(); $('.panneau').scrollTop = y; document.getElementById(s.id)?.querySelector('button').focus({ preventScroll: true }); };
   const vis = x => x === '' ? '(rien)' : /^\s+$/.test(x) ? '(espace)' : x;
-  const pq = h('button', { type: 'button', classe: 'lien', onclick: () => pourquoi(s, dit, pq) }, 'Pourquoi ?');
+  const pq = h('button', { type: 'button', classe: 'lien', onclick: () => pourquoi(s, dit, pq) }, 'Pourquoi\u00a0?');
   return h('li', { id: s.id }, h('button', { type: 'button', classe: 'lien', style: 'text-decoration:none;color:inherit;text-align:left;padding:0', onclick: () => relier(s.id, true) }, h('q', {}, h('del', {}, vis(s.avant)), '  ', h('ins', {}, vis(s.apres)))),
     h('div', { classe: 'outils' }, h('button', { type: 'button', classe: 'lien', 'aria-pressed': s.etat === 'accepte', onclick: () => regler('accepte') }, s.etat === 'accepte' ? 'Acceptée, annuler' : 'Accepter'), h('button', { type: 'button', classe: 'lien', 'aria-pressed': s.etat === 'refuse', onclick: () => regler('refuse') }, s.etat === 'refuse' ? 'Refusée, annuler' : 'Refuser'), s.pourquoi ? null : pq), dit);
 }

@@ -83,6 +83,8 @@ del{color:var(--rose);text-decoration-thickness:2px}ins{color:var(--vert);text-d
 .lecture mark{color:inherit;border-radius:3px;padding:.08em 0;background:var(--violet-clair);cursor:pointer;-webkit-box-decoration-break:clone;box-decoration-break:clone}
 .lecture mark.copie{background:var(--rose-clair)}.lecture mark.proche{background:var(--ocre-clair)}.lecture mark.citation{background:var(--vert-clair)}.lecture mark.regle{background:var(--ocre-clair)}
 .lecture mark.fixe{cursor:text}
+.lecture mark.marque-ia{background:var(--ocre-clair);box-shadow:inset 0 -2px var(--ocre)}.lecture mark.cachee::before{content:"•";color:var(--ocre);font-weight:700;padding:0 .12em}
+.filigranes{margin:1rem 0}.filigranes .fort{border-left:4px solid var(--ocre)}
 .lecture .chg{cursor:pointer;border-radius:3px;background:var(--rose-clair);padding:.08em .1em}.lecture .chg.accepte{background:var(--vert-clair)}.lecture .chg.refuse{background:none;box-shadow:inset 0 -1px var(--trait)}
 .lecture .actif{outline:2px solid var(--violet);outline-offset:1px}
 .sources{list-style:none;margin:0;padding:0}.sources li{display:flex;justify-content:space-between;gap:1rem;align-items:baseline;border-top:1px solid var(--trait);padding:.45rem 0}.sources span{overflow-wrap:anywhere}.sources small{color:var(--doux);font-size:.92rem}

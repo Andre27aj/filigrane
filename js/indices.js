@@ -22,8 +22,8 @@ export function mesurer(t) {
   I.push({ nom: 'Formules toutes faites', note: f.length >= 2 && f.length / n > 0.008, valeur: String(f.length), mot: f.length ? 'Par exemple : ' + [...new Set(f.map(x => x.toLowerCase()))].slice(0, 3).map(x => `« ${x.length > 60 ? x.slice(0, 57) + '…' : x} »`).join(', ') + '.' : 'Aucune des tournures les plus courantes.' });
   const d = (t.match(/\d+(?:[.,]\d+)?/g) || []).length + (t.match(/(?<=[\p{Ll},;] )\p{Lu}\p{Ll}+/gu) || []).length + (t.match(/«[^»]+»/g) || []).length;
   I.push({ nom: 'Détails vérifiables', note: d / n < 0.008, valeur: String(d), mot: d / n < 0.008 ? 'Presque aucun nom, chiffre ou citation : le texte reste général.' : 'Le texte cite des noms, des chiffres ou des paroles.' });
-  const inv = (t.match(/[\u200b\u2060\ufeff\u00ad]/g) || []).length, md = (t.match(/\*\*[^*\n]+\*\*|^#{1,4} /gm) || []).length, em = (t.match(/\p{Extended_Pictographic}/gu) || []).filter(x => !/[©®™]/.test(x)).length;
-  if (inv + md + em) I.push({ nom: 'Traces de copier-coller', note: true, valeur: String(inv + md + em), mot: [md && 'des signes de mise en forme (** ou #)', em && 'des émojis', inv && 'des caractères invisibles'].filter(Boolean).join(', ').replace(/^./, x => x.toUpperCase()) + '.' });
+  const md = (t.match(/\*\*[^*\n]+\*\*|^#{1,4} /gm) || []).length, em = (t.match(/\p{Extended_Pictographic}/gu) || []).filter(x => !/[©®™]/.test(x)).length;
+  if (md + em) I.push({ nom: 'Traces de copier-coller', note: true, valeur: String(md + em), mot: [md && 'des signes de mise en forme (** ou #)', em && 'des émojis'].filter(Boolean).join(', ').replace(/^./, x => x.toUpperCase()) + '.' });
   return { longueurs: L, indices: I };
 }
 export function estFrancais(t) {
