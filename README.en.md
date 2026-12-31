@@ -98,5 +98,6 @@ The site is served by a Cloudflare Worker: `npx wrangler deploy`. For your own v
 
 ## Licenses
 
+- Filigrane's own code is under the MIT license, see [LICENSE](LICENSE). It doesn't cover the detector or the other components below.
 - The [Teneur 1.0-S](https://huggingface.co/IntelligencesOuvertes/teneur-french-ai-detector-1.0-S) detector, by Intelligences Ouvertes, is licensed under [CC BY-NC 4.0](https://creativecommons.org/licenses/by-nc/4.0/): no commercial use without its authors' permission.
 - The other components (ONNX Runtime Web, PDF.js, Mammoth, docx-preview, JSZip, fonts) are listed in [LICENCES.txt](LICENCES.txt).
