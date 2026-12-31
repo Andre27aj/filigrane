@@ -5,6 +5,12 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Filigrane, vérifie ton texte sur ton ordinateur</title>
 <meta name="description" content="Traces d'IA, grammaire et plagiat. Gratuit, et ton texte ne quitte pas ton ordinateur.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://filigrane.ajoaquim.com/">
+<meta property="og:title" content="Filigrane, vérifie ton texte">
+<meta property="og:description" content="Traces d'IA, grammaire et plagiat. Gratuit, sans compte, et ton texte ne quitte pas ton ordinateur.">
+<meta property="og:image" content="https://filigrane.ajoaquim.com/partage.png">
+<meta name="twitter:card" content="summary_large_image">
 <link rel="icon" href="icone.svg" type="image/svg+xml">
 <link rel="preload" href="fonts/schibsted-grotesk-latin-wght-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="css/style.css">
@@ -24,7 +30,7 @@
 <main id="contenu" tabindex="-1">
 
 <section data-page="verifier">
-  <div class="accueil"><h1>Vérifie ton texte</h1><p>Dépose un fichier ou colle ton texte. Filigrane cherche les traces d'IA, les fautes et le plagiat, directement sur ton appareil. Il n'y a rien à installer, sauf pour corriger la grammaire.</p></div>
+  <div class="accueil"><h1>Vérifie ton texte</h1><p>Dépose un fichier ou colle ton texte. Filigrane cherche les traces d'IA, les fautes et le plagiat, et t'aide à nettoyer ton texte, directement sur ton appareil. Il n'y a rien à installer, sauf pour la grammaire et la réécriture.</p></div>
   <div class="atelier">
     <div class="feuille" id="feuille">
       <svg id="empreinte" class="empreinte" viewBox="0 0 800 84" preserveAspectRatio="none" aria-hidden="true"></svg>
@@ -45,6 +51,7 @@
         <button role="tab" id="t-ia" aria-controls="p-ia" aria-selected="true" data-mode="ia">Traces d'IA</button>
         <button role="tab" id="t-grammaire" aria-controls="p-grammaire" aria-selected="false" data-mode="grammaire" tabindex="-1">Grammaire</button>
         <button role="tab" id="t-plagiat" aria-controls="p-plagiat" aria-selected="false" data-mode="plagiat" tabindex="-1">Plagiat</button>
+        <button role="tab" id="t-nettoyer" aria-controls="p-nettoyer" aria-selected="false" data-mode="nettoyer" tabindex="-1">Nettoyer</button>
       </div>
       <div role="tabpanel" id="p-ia" aria-labelledby="t-ia">
         <p class="intro">Un détecteur spécialisé dans le français lit ton texte dans le navigateur, à partir de 50 mots. Filigrane cherche aussi les marques cachées et les indices du fichier.</p>
@@ -69,6 +76,14 @@
         </form>
         <button type="button" class="action" id="go-plagiat">Comparer aux sources</button>
         <div class="resultat" id="r-plagiat" aria-live="polite"></div>
+      </div>
+      <div role="tabpanel" id="p-nettoyer" aria-labelledby="t-nettoyer" hidden>
+        <p class="intro">Enlève ce qui fait « texte d'IA ». Commence par les traces, puis le style si tu en as besoin.</p>
+        <button type="button" class="action" id="go-traces">Enlever les traces cachées</button>
+        <p class="aide">Caractères invisibles, codes laissés par les IA, liens signés, **, # et émojis de liste. Tes phrases ne changent pas. Rien à installer.</p>
+        <button type="button" class="action" id="go-naturel">Rendre le style plus naturel</button>
+        <p class="aide">Une IA simplifie les formules toutes faites, paragraphe par paragraphe. Tu acceptes ou tu refuses. Il faut <a href="#installer">Ollama</a>, comme pour la grammaire.</p>
+        <div class="resultat" id="r-nettoyer" aria-live="polite"></div>
       </div>
     </div>
   </div>

@@ -9,6 +9,7 @@ import { comparerSources, phrasesAChercher } from './plagiat.js';
 import { lireFichier, lireAvecIndices } from './fichiers.js';
 import { indicesCollage } from './provenance.js';
 import { ouvrirDocument } from './document.js';
+import { enleverTraces, fidele } from './nettoyage.js';
 import { FICHES } from './fiches.js';
 
 const $ = s => document.querySelector(s), $$ = s => [...document.querySelectorAll(s)];
@@ -42,7 +43,7 @@ addEventListener('hashchange', () => page(true));
 /* ---------- Texte ---------- */
 const zone = $('#texte'), lecture = $('#lecture');
 let mode = 'ia', travail = null, version = 0;
-const resultats = { ia: null, grammaire: null, plagiat: null };
+const resultats = { ia: null, grammaire: null, plagiat: null, nettoyer: null };
 function empreinte() {
   /* Chaque phrase est une vague : sa largeur et sa hauteur suivent le nombre de mots. */
   const L = phrases(zone.value.slice(0, 40000)).map(p => mots(p.texte).length).slice(0, 60), svg = $('#empreinte');
@@ -201,10 +202,14 @@ $('#go-grammaire').onclick = async e => {
   resultats.grammaire = afficherGrammaire; if (mode === 'grammaire') afficherGrammaire();
 };
 const texteFinal = () => G.seg.map(s => s.type === 'egal' ? s.texte : s.etat === 'accepte' ? s.apres : s.avant).join('');
+/* Montre les changements proposés dans le texte ou dans le document. */
+function montrerSegments(t, seg) {
+  if (docOk(t)) { let p = 0; const Z = []; for (const s of seg) { const n = (s.texte ?? s.avant).length; if (s.type === 'change') Z.push({ debut: p, fin: p + n, classe: 'chg ' + s.etat, cible: s.id, titre: 'Voir la correction', apres: s.etat === 'refuse' ? '' : s.apres, remplace: s.etat === 'accepte' }); p += n; } doc.montrer(Z); montrer(true); }
+  else { lecture.replaceChildren(...seg.map(s => s.type === 'egal' ? s.texte : h('span', { classe: 'chg ' + s.etat, 'data-cible': s.id, tabindex: 0, role: 'button', title: 'Voir la correction' }, s.etat === 'propose' ? [s.avant && h('del', {}, s.avant), s.apres && h('ins', {}, (s.avant.trim() ? ' ' : '') + s.apres.trimEnd())] : s.etat === 'accepte' ? s.apres || '\u200b' : s.avant || '\u200b'))); montrer(); }
+}
 function afficherGrammaire() {
   const C = G.seg.filter(s => s.type === 'change'), r = $('#r-grammaire'), reste = C.filter(s => s.etat === 'propose').length, acc = C.filter(s => s.etat === 'accepte').length;
-  if (docOk(G.t)) { let p = 0; const Z = []; for (const s of G.seg) { const n = (s.texte ?? s.avant).length; if (s.type === 'change') Z.push({ debut: p, fin: p + n, classe: 'chg ' + s.etat, cible: s.id, titre: 'Voir la correction', apres: s.etat === 'refuse' ? '' : s.apres, remplace: s.etat === 'accepte' }); p += n; } doc.montrer(Z); montrer(true); }
-  else { lecture.replaceChildren(...G.seg.map(s => s.type === 'egal' ? s.texte : h('span', { classe: 'chg ' + s.etat, 'data-cible': s.id, tabindex: 0, role: 'button', title: 'Voir la correction' }, s.etat === 'propose' ? [s.avant && h('del', {}, s.avant), s.apres && h('ins', {}, (s.avant.trim() ? ' ' : '') + s.apres.trimEnd())] : s.etat === 'accepte' ? s.apres || '\u200b' : s.avant || '\u200b'))); montrer(); }
+  montrerSegments(G.t, G.seg);
   const tout = etat => { C.forEach(s => { if (s.etat === 'propose' || etat === 'propose') s.etat = etat; }); afficherGrammaire(); };
   const cop = h('button', { type: 'button', classe: 'second', onclick: () => copier(texteFinal(), cop) }, 'Copier le texte');
   mettre(r, h('p', { classe: 'verdict' }, C.length ? nb(C.length, 'correction proposée', 'corrections proposées') : G.arret ? 'Analyse arrêtée' : 'Aucune faute trouvée'),
@@ -266,6 +271,46 @@ const CAS = { copie: 'Copie', reformulation: 'Reformulation', idee_commune: 'Id�
 async function juger(p, f, z, b) { if (!exigerOllama(z)) return; b.disabled = true; b.textContent = 'Ton IA compare…';
   try { const o = await O.demander({ modele: modele(), systeme: consigne('plagiat'), message: `Passage du texte :\n${p}\n\nPassage de la source :\n${f.extrait}`, ctx: 4096, schema: { type: 'object', properties: { cas: { type: 'string', enum: Object.keys(CAS) }, explication: { type: 'string' }, conseil: { type: 'string' } }, required: ['cas', 'explication', 'conseil'] } }); z.replaceChildren(h('p', {}, h('strong', {}, (CAS[o.cas] || 'Avis') + '. '), o.explication, ' ', o.conseil)); b.remove(); }
   catch (e) { z.replaceChildren(erreur(e.message)); b.disabled = false; b.textContent = "Demander l'avis de mon IA"; } }
+
+/* ---------- Nettoyer ---------- */
+$('#go-traces').onclick = () => {
+  const r = $('#r-nettoyer'); if (manque(r)) return;
+  const x = enleverTraces(zone.value), relire = x.aRelire ? h('div', { classe: 'avis' }, h('p', {}, "Une phrase où l'IA parle d'elle-même est restée. Relis-la et enlève-la toi-même.")) : null, b = h('button', { type: 'button', classe: 'second', onclick: () => copier(x.texte, b) }, 'Copier le texte');
+  if (x.faits.length) { const mep = docOk(zone.value); poser(x.texte);
+    resultats.nettoyer = () => { editer(); mettre(r, h('p', { classe: 'verdict' }, 'Traces enlevées'), h('ul', { classe: 'liste' }, x.faits.map(f => h('li', {}, f))), relire, mep ? h('p', { classe: 'aide' }, "Le texte nettoyé n'a plus la mise en page de Word. Ton fichier d'origine n'a pas changé.") : null, h('div', { classe: 'rangee' }, b)); }; }
+  else resultats.nettoyer = () => { repos(); mettre(r, h('p', { classe: 'verdict' }, 'Aucune trace à enlever'), h('p', {}, "Le texte ne contient ni caractère invisible ni code d'IA."), relire); };
+  resultats.nettoyer();
+};
+let S = null;
+$('#go-naturel').onclick = async e => {
+  const r = $('#r-nettoyer'), t = zone.value, b = e.currentTarget;
+  if (travail && b.dataset.actif) { travail.abort(); return; }
+  if (manque(r) || !exigerOllama(r)) return;
+  const M = morceaux(t), long = m => mots(m.texte).length >= 12, total = M.filter(long).length, v = version, a = avance(); let fait = 0;
+  if (!total) return r.replaceChildren(erreur('Il faut au moins une phrase de 12 mots.'));
+  const x = { t, seg: [], rates: 0, arret: false }; travail = new AbortController(); const sig = travail.signal; b.textContent = 'Arrêter'; b.dataset.actif = 1; r.replaceChildren(a.boite); a.dire("Ton IA démarre. C'est plus long la première fois.", 0);
+  try { for (const m of M) {
+    if (!long(m)) { x.seg.push({ type: 'egal', texte: m.texte + m.suite }); continue; }
+    const o = await O.demander({ modele: modele(), systeme: consigne('naturel'), message: 'Passage à simplifier :\n\n' + m.texte, signal: sig, schema: { type: 'object', properties: { texte_simplifie: { type: 'string' } }, required: ['texte_simplifie'] }, surTexte: s => a.dire(`Passage ${fait + 1} sur ${total}`, (fait + Math.min(1, s.length / m.texte.length)) / total) });
+    const c = nettoyer(m.texte, String(o.texte_simplifie ?? ''));
+    if (c.trim() === m.texte.trim()) x.seg.push({ type: 'egal', texte: m.texte }); else if (!c.trim() || !fidele(m.texte, c)) { x.rates++; x.seg.push({ type: 'egal', texte: m.texte }); } else x.seg.push({ type: 'change', avant: m.texte, apres: c, etat: 'propose' });
+    x.seg.push({ type: 'egal', texte: m.suite }); fait++; } }
+  catch (y) { if (v !== version) return; if (y.name !== 'AbortError') return r.replaceChildren(erreur(y.message)); x.arret = true; x.seg.push({ type: 'egal', texte: t.slice(x.seg.reduce((n, z) => n + (z.texte ?? z.avant).length, 0)) }); }
+  finally { b.textContent = 'Rendre le style plus naturel'; delete b.dataset.actif; if (travail?.signal === sig) travail = null; }
+  if (v !== version) return;
+  x.seg.filter(s => s.type === 'change').forEach((s, i) => { s.id = 'n' + i; }); S = x; resultats.nettoyer = afficherNaturel; if (mode === 'nettoyer') afficherNaturel();
+};
+function afficherNaturel() {
+  const r = $('#r-nettoyer'), C = S.seg.filter(s => s.type === 'change'), n = C.filter(s => s.etat === 'accepte').length, reste = C.filter(s => s.etat === 'propose').length; montrerSegments(S.t, S.seg);
+  const final = () => S.seg.map(s => s.type === 'egal' ? s.texte : s.etat === 'accepte' ? s.apres : s.avant).join(''), cop = h('button', { type: 'button', classe: 'second', onclick: () => copier(final(), cop) }, 'Copier le texte');
+  const regler = (s, etat) => { s.etat = s.etat === etat ? 'propose' : etat; const y = $('.panneau').scrollTop; afficherNaturel(); $('.panneau').scrollTop = y; document.getElementById(s.id)?.querySelector('.outils button').focus({ preventScroll: true }); };
+  mettre(r, h('p', { classe: 'verdict' }, C.length ? nb(C.length, 'passage réécrit', 'passages réécrits') : S.arret ? 'Réécriture arrêtée' : 'Rien à simplifier'),
+    C.length ? h('p', { classe: 'aide' }, `${nb(n, 'accepté', 'acceptés')}, ${reste} à décider.`) : null,
+    S.rates ? h('div', { classe: 'avis' }, h('p', {}, `${nb(S.rates, 'passage laissé', 'passages laissés')} tel quel : la réécriture changeait un chiffre, un nom ou trop de contenu.`)) : null,
+    C.length ? h('p', { classe: 'aide' }, "Relis tout : c'est encore une IA qui a écrit ces phrases, et un détecteur peut toujours les signaler. Le plus naturel reste de les reprendre avec tes mots. Si on te demande de déclarer l'IA, déclare-la.") : null,
+    C.length ? h('div', { classe: 'rangee' }, reste ? h('button', { type: 'button', classe: 'second', onclick: () => { C.forEach(s => { if (s.etat === 'propose') s.etat = 'accepte'; }); afficherNaturel(); } }, 'Tout accepter') : null, cop, n ? h('button', { type: 'button', classe: 'lien', onclick: () => poser(final()) }, 'Continuer avec ce texte') : null) : null,
+    h('ul', { classe: 'cartes' }, C.map(s => h('li', { id: s.id }, h('blockquote', {}, s.apres), h('div', { classe: 'outils' }, h('button', { type: 'button', classe: 'lien', 'aria-pressed': s.etat === 'accepte', onclick: () => regler(s, 'accepte') }, s.etat === 'accepte' ? 'Accepté, annuler' : 'Accepter'), h('button', { type: 'button', classe: 'lien', 'aria-pressed': s.etat === 'refuse', onclick: () => regler(s, 'refuse') }, s.etat === 'refuse' ? 'Refusé, annuler' : 'Refuser'), h('button', { type: 'button', classe: 'lien', onclick: () => relier(s.id, true) }, 'Voir dans le texte'))))));
+}
 
 /* ---------- Ollama ---------- */
 let E = { etat: 'attente', modeles: [] }, tirage = null;

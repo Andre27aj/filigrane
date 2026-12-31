@@ -13,7 +13,7 @@ Gratuit, sans compte, et ton texte n'est envoyé à aucun serveur.
 
 </div>
 
-## Trois vérifications
+## Ce que fait Filigrane
 
 Colle un texte, ou dépose un PDF ou un fichier Word. Un fichier Word s'affiche avec sa mise en page, et les passages sont surlignés dedans.
 
@@ -21,6 +21,7 @@ Colle un texte, ou dépose un PDF ou un fichier Word. Un fichier Word s'affiche 
 |---|---|---|
 | **Traces d'IA** | Un détecteur spécialisé en français surligne les passages suspects, à partir de 50 mots. Les marques cachées dans le texte sont signalées à part. | Non |
 | **Grammaire** | Une IA installée chez toi propose des corrections. Tu acceptes ou tu refuses chacune d'elles. | Oui |
+| **Nettoyer** | Enlève les traces de copier-coller sans toucher aux phrases, puis propose un style plus simple si tu veux. | Pour le style |
 | **Plagiat** | Ton texte est comparé aux sources que tu ajoutes. Pour le web, des phrases sont prêtes à chercher en un clic. | Non |
 
 > **Un indice, jamais une preuve.** Le détecteur peut accuser à tort un texte humain, surtout s'il est très scolaire, et laisser passer un texte d'IA bien retravaillé. N'accuse personne sur un score : vérifie les sources et parle avec l'auteur.
@@ -78,6 +79,7 @@ Du HTML, du CSS et du JavaScript, sans framework ni étape de build.
 | `js/ollama.js`, `js/correction.js` | Dialogue avec Ollama et corrections proposées |
 | `js/marques.js` | Filigranes et traces cachées (tests : `node --test tests/marques.test.mjs`) |
 | `js/provenance.js` | Indices du fichier et du copier-coller (tests : `node --test tests/provenance.test.mjs`) |
+| `js/nettoyage.js` | Nettoyage des traces et contrôle des réécritures (tests : `node --test tests/nettoyage.test.mjs`) |
 | `js/plagiat.js` | Comparaison aux sources |
 | `js/document.js` | Affichage des fichiers Word avec leur mise en page (docx-preview) |
 | `js/fichiers.js` | Lecture des PDF et des fichiers Word |
